@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Firmware Repository</title>
+
+    <style>
+
+        body{
+            font-family:Arial;
+            background:#f4f6f9;
+            padding:30px;
+        }
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+            background:white;
+        }
+
+        th,td{
+            padding:12px;
+            border:1px solid #ddd;
+            text-align:left;
+        }
+
+        th{
+            background:#1f2937;
+            color:white;
+        }
+
+        button{
+            background:#2563eb;
+            color:white;
+            border:none;
+            padding:8px 12px;
+            border-radius:5px;
+            cursor:pointer;
+        }
+
+        button:hover{
+            background:#1d4ed8;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>Firmware Repository</h1>
+
+<table>
+
+<tr>
+    <th>Name</th>
+    <th>Size</th>
+    <th>Status</th>
+    <th>Uploaded</th>
+    <th>Deploy</th>
+</tr>
+
+{% for firmware in firmwares %}
+
+<tr>
+
+<td>
+{{ firmware.firmware.name }}
+</td>
+
+<td>
+{{ firmware.file_size }}
+</td>
+
+<td>
+{{ firmware.status }}
+</td>
+
+<td>
+{{ firmware.uploaded_at }}
+</td>
+
+<td>
+
+<form action="/deploy/{{ firmware.id }}/" method="POST">
+
+    {% csrf_token %}
+
+    <button type="submit">
+        Deploy
+    </button>
+
+</form>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+<br>
+
+<a href="/logs/">
+    View Deployment Logs
+</a>
+
+</body>
+
+</html>

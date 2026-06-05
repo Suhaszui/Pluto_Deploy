@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>PlutoDeploy Dashboard</title>
+
+    <style>
+
+        body{
+            font-family: Arial, sans-serif;
+            background:#f4f6f9;
+            margin:0;
+            padding:0;
+        }
+
+        .header{
+            background:#1f2937;
+            color:white;
+            padding:20px;
+        }
+
+        .container{
+            width:90%;
+            margin:auto;
+            margin-top:20px;
+        }
+
+        .card{
+            background:white;
+            padding:20px;
+            border-radius:10px;
+            margin-bottom:20px;
+            box-shadow:0px 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .online{
+            color:green;
+            font-weight:bold;
+        }
+
+        .offline{
+            color:red;
+            font-weight:bold;
+        }
+
+        pre{
+            background:#f0f0f0;
+            padding:15px;
+            overflow:auto;
+            border-radius:5px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+    <h1>PlutoDeploy Dashboard</h1>
+
+</div>
+
+<div class="container">
+
+{% if connected %}
+
+<div class="card">
+
+    <h2>Status</h2>
+
+    <p class="online">Pluto Connected</p>
+
+    <p><b>IP Address:</b> {{ ip }}</p>
+
+</div>
+
+<div class="card">
+
+    <h2>Linux Version</h2>
+
+    <pre>{{ linux_version }}</pre>
+
+</div>
+
+<div class="card">
+
+    <h2>Memory Usage</h2>
+
+    <pre>{{ memory }}</pre>
+
+</div>
+
+<div class="card">
+
+    <h2>Filesystem Usage</h2>
+
+    <pre>{{ filesystem }}</pre>
+
+</div>
+
+<div class="card">
+
+    <h2>Uptime</h2>
+
+    <pre>{{ uptime }}</pre>
+
+</div>
+
+{% else %}
+
+<div class="card">
+
+    <h2 class="offline">Pluto Not Connected</h2>
+
+</div>
+
+{% endif %}
+
+
+</body>
+</html>
