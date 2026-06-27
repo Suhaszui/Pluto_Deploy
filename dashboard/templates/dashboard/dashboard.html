@@ -1,124 +1,239 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PlutoDeploy — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-base:       #080D1A;
+      --bg-card:       #0D1425;
+      --border:        rgba(0, 180, 255, 0.10);
+      --border-hover:  rgba(0, 212, 255, 0.30);
+      --accent:        #00D4FF;
+      --accent-glow:   rgba(0, 212, 255, 0.35);
+      --green:         #10B981;
+      --green-dim:     rgba(16, 185, 129, 0.12);
+      --red:           #EF4444;
+      --red-dim:       rgba(239, 68, 68, 0.12);
+      --text-primary:  #E2E8F0;
+      --text-secondary:#8892A4;
+      --text-muted:    #4A5568;
+      --mono:          'JetBrains Mono', monospace;
+      --sans:          'Inter', sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; -webkit-font-smoothing: antialiased; }
 
-    <title>PlutoDeploy Dashboard</title>
+    .header {
+      background: rgba(13, 20, 37, 0.85); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border); padding: 0 32px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo-mark {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), #0080FF);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; color: #000;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+    .brand span { color: var(--accent); }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .timestamp { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
 
-    <style>
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 99px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    .status-badge.online  { background: var(--green-dim); border: 1px solid rgba(16,185,129,.3); color: var(--green); }
+    .status-badge.offline { background: var(--red-dim);   border: 1px solid rgba(239,68,68,.3);  color: var(--red); }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; position: relative; }
+    .pulse-dot::after {
+      content: ''; position: absolute; inset: -3px; border-radius: 50%;
+      background: currentColor; opacity: .4;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); opacity: .4; }
+      50%      { transform: scale(2); opacity: 0; }
+    }
 
-        body{
-            font-family: Arial, sans-serif;
-            background:#f4f6f9;
-            margin:0;
-            padding:0;
-        }
+    .container { max-width: 1100px; margin: 0 auto; padding: 36px 24px 64px; }
 
-        .header{
-            background:#1f2937;
-            color:white;
-            padding:20px;
-        }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .card:hover { border-color: var(--border-hover); box-shadow: 0 0 24px rgba(0,212,255,.05); }
 
-        .container{
-            width:90%;
-            margin:auto;
-            margin-top:20px;
-        }
+    .card-label {
+      font-size: 11px; font-weight: 600; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 10px; display: flex; align-items: center; gap: 7px;
+    }
 
-        .card{
-            background:white;
-            padding:20px;
-            border-radius:10px;
-            margin-bottom:20px;
-            box-shadow:0px 2px 8px rgba(0,0,0,0.1);
-        }
+    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media(max-width:640px){ .hero { grid-template-columns: 1fr; } }
 
-        .online{
-            color:green;
-            font-weight:bold;
-        }
+    .info-val { font-size: 22px; font-weight: 600; color: var(--text-primary); }
+    .info-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
 
-        .offline{
-            color:red;
-            font-weight:bold;
-        }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media(max-width:700px){ .grid-2 { grid-template-columns: 1fr; } }
+    .span-full { grid-column: 1 / -1; }
 
-        pre{
-            background:#f0f0f0;
-            padding:15px;
-            overflow:auto;
-            border-radius:5px;
-        }
+    .code-card { border-left: 3px solid rgba(0,212,255,.3); }
+    .code-card pre {
+      font-family: var(--mono); font-size: 12.5px; line-height: 1.75;
+      color: #A5C8E8; white-space: pre-wrap; word-break: break-word;
+    }
 
-    </style>
+    .build-action { margin-bottom: 28px; }
 
+    .btn-build {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 13px 28px; border-radius: 10px;
+      font-family: var(--sans); font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all .2s; text-decoration: none; border: none;
+    }
+    .btn-build.active {
+      background: linear-gradient(135deg, var(--accent), #0080FF);
+      color: #000; box-shadow: 0 0 20px var(--accent-glow);
+    }
+    .btn-build.active:hover { transform: translateY(-2px); box-shadow: 0 0 32px var(--accent-glow); }
+    .btn-build.locked {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      color: var(--text-muted); cursor: not-allowed;
+    }
+    .lock-tip { font-size: 11px; font-weight: 400; color: var(--red); margin-left: 6px; }
+
+    .offline-state {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; min-height: 380px; text-align: center; gap: 16px;
+    }
+    .offline-icon {
+      width: 72px; height: 72px;
+      background: var(--red-dim); border: 1px solid rgba(239,68,68,.25);
+      border-radius: 20px; display: flex; align-items: center; justify-content: center;
+    }
+    .offline-title { font-size: 22px; font-weight: 600; }
+    .offline-sub { font-size: 14px; color: var(--text-secondary); max-width: 340px; }
+    .footer { text-align: center; font-size: 12px; color: var(--text-muted); padding-top: 8px; }
+  </style>
 </head>
-
 <body>
 
-<div class="header">
+<header class="header">
+  <div class="header-left">
+    <div class="logo-mark">PD</div>
+    <span class="brand">Pluto<span>Deploy</span></span>
+  </div>
+  <div class="header-right">
+    <span class="timestamp" id="clock"></span>
+    {% if connected %}
+      <span class="status-badge online"><span class="pulse-dot"></span>Connected</span>
+    {% else %}
+      <span class="status-badge offline"><span class="pulse-dot"></span>Offline</span>
+    {% endif %}
+  </div>
+</header>
 
-    <h1>PlutoDeploy Dashboard</h1>
+<main class="container">
 
-</div>
+  {% if connected %}
 
-<div class="container">
+  <div class="build-action">
+    <a href="/build/" class="btn-build active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Open Build System
+    </a>
+  </div>
 
-{% if connected %}
+  <div class="hero">
+    <div class="card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        IP Address
+      </div>
+      <div class="info-val" style="font-family:var(--mono);color:var(--accent);">{{ ip }}</div>
+      <div class="info-sub">Active connection endpoint</div>
+    </div>
+    <div class="card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Uptime
+      </div>
+      <div class="info-val" style="font-size:15px;font-family:var(--mono);">{{ uptime }}</div>
+      <div class="info-sub">Since last restart</div>
+    </div>
+  </div>
 
-<div class="card">
+  <div class="grid-2">
+    <div class="card code-card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Kernel Version
+      </div>
+      <pre>{{ linux_version }}</pre>
+    </div>
+    <div class="card code-card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v4H4zM4 10h4v10H4zM10 10h4v10h-4zM16 10h4v10h-4z"/></svg>
+        Memory Usage
+      </div>
+      <pre>{{ memory }}</pre>
+    </div>
+    <div class="card code-card span-full">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12H2M5 12V6a1 1 0 011-1h12a1 1 0 011 1v6M5 12v6a1 1 0 001 1h12a1 1 0 001-1v-6"/></svg>
+        Filesystem Usage
+      </div>
+      <pre>{{ filesystem }}</pre>
+    </div>
+  </div>
 
-    <h2>Status</h2>
+  <div class="footer">PlutoDeploy &mdash; Server Monitoring</div>
 
-    <p class="online">Pluto Connected</p>
+  {% else %}
 
-    <p><b>IP Address:</b> {{ ip }}</p>
+  <div class="build-action">
+    <span class="btn-build locked">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      Open Build System
+      <span class="lock-tip">— connect Pluto first</span>
+    </span>
+  </div>
 
-</div>
+  <div class="offline-state">
+    <div class="offline-icon">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="1.8"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+    </div>
+    <div>
+      <div class="offline-title">Pluto Not Connected</div>
+      <p class="offline-sub">Unable to reach the device. Verify your network and that Pluto is powered on.</p>
+    </div>
+    <span class="status-badge offline"><span class="pulse-dot"></span>Awaiting connection</span>
+  </div>
 
-<div class="card">
+  {% endif %}
 
-    <h2>Linux Version</h2>
+</main>
 
-    <pre>{{ linux_version }}</pre>
-
-</div>
-
-<div class="card">
-
-    <h2>Memory Usage</h2>
-
-    <pre>{{ memory }}</pre>
-
-</div>
-
-<div class="card">
-
-    <h2>Filesystem Usage</h2>
-
-    <pre>{{ filesystem }}</pre>
-
-</div>
-
-<div class="card">
-
-    <h2>Uptime</h2>
-
-    <pre>{{ uptime }}</pre>
-
-</div>
-
-{% else %}
-
-<div class="card">
-
-    <h2 class="offline">Pluto Not Connected</h2>
-
-</div>
-
-{% endif %}
-
-
+<script>
+  (function(){
+    const el = document.getElementById('clock');
+    if(!el) return;
+    function tick(){ el.textContent = new Date().toUTCString().replace('GMT','UTC'); }
+    tick(); setInterval(tick, 1000);
+  })();
+</script>
 </body>
 </html>

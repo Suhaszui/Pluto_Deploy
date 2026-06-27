@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PlutoDeploy — Build System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-base:       #080D1A;
+      --bg-card:       #0D1425;
+      --bg-input:      #060A14;
+      --border:        rgba(0, 180, 255, 0.10);
+      --border-hover:  rgba(0, 212, 255, 0.30);
+      --accent:        #00D4FF;
+      --accent-glow:   rgba(0, 212, 255, 0.35);
+      --accent-dim:    rgba(0, 212, 255, 0.10);
+      --green:         #10B981;
+      --green-dim:     rgba(16, 185, 129, 0.10);
+      --red:           #EF4444;
+      --red-dim:       rgba(239, 68, 68, 0.10);
+      --amber:         #F59E0B;
+      --text-primary:  #E2E8F0;
+      --text-secondary:#8892A4;
+      --text-muted:    #4A5568;
+      --mono:          'JetBrains Mono', monospace;
+      --sans:          'Inter', sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+
+    /* ── Header ── */
+    .header {
+      background: rgba(13, 20, 37, 0.85); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border); padding: 0 32px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .logo-mark {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), #0080FF);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; color: #000;
+      box-shadow: 0 0 16px var(--accent-glow); flex-shrink: 0;
+    }
+    .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+    .brand span { color: var(--accent); }
+
+    .breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--text-muted);
+    }
+    .breadcrumb a { color: var(--text-secondary); text-decoration: none; transition: color .15s; }
+    .breadcrumb a:hover { color: var(--accent); }
+    .breadcrumb-sep { color: var(--text-muted); }
+    .breadcrumb-current { color: var(--text-primary); font-weight: 500; }
+
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .timestamp { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 99px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    .status-badge.online  { background: var(--green-dim); border: 1px solid rgba(16,185,129,.3); color: var(--green); }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; position: relative; }
+    .pulse-dot::after {
+      content: ''; position: absolute; inset: -3px; border-radius: 50%;
+      background: currentColor; opacity: .4;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); opacity: .4; }
+      50%      { transform: scale(2); opacity: 0; }
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1200px; margin: 0 auto; padding: 36px 24px 64px;
+      display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start;
+    }
+    @media(max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .card-title {
+      font-size: 11px; font-weight: 600; letter-spacing: 1.2px;
+      text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+    }
+    .card-title-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 20px; }
+    .form-label {
+      display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.8px;
+      text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px;
+    }
+    select, input[type="text"] {
+      width: 100%; padding: 11px 14px;
+      background: var(--bg-input); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 8px; color: var(--text-primary);
+      font-family: var(--mono); font-size: 13px;
+      transition: border-color .2s, box-shadow .2s; appearance: none;
+    }
+    select:focus, input[type="text"]:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238892A4' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+    .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+
+    .btn-execute {
+      width: 100%; padding: 13px;
+      background: linear-gradient(135deg, var(--accent), #0080FF);
+      color: #000; border: none; border-radius: 10px;
+      font-family: var(--sans); font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: all .2s;
+      box-shadow: 0 0 20px rgba(0,212,255,.25);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 24px;
+    }
+    .btn-execute:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(0,212,255,.45); }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 14px 16px; border-radius: 10px; margin-bottom: 20px;
+      font-size: 13px; display: flex; align-items: flex-start; gap: 10px;
+      border: 1px solid transparent;
+    }
+    .alert-icon { flex-shrink: 0; margin-top: 1px; }
+    .alert.success { background: var(--green-dim); border-color: rgba(16,185,129,.25); color: var(--green); }
+    .alert.failed  { background: var(--red-dim);   border-color: rgba(239,68,68,.25);  color: var(--red); }
+
+    /* ── Right workspace ── */
+    .workspace { display: flex; flex-direction: column; gap: 20px; }
+
+    /* Idle state */
+    .idle-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 420px; text-align: center; gap: 12px; padding: 40px;
+    }
+    .idle-icon {
+      width: 64px; height: 64px;
+      background: var(--accent-dim); border: 1px solid rgba(0,212,255,.2);
+      border-radius: 18px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 4px;
+    }
+    .idle-title { font-size: 18px; font-weight: 600; color: var(--text-primary); }
+    .idle-sub   { font-size: 13px; color: var(--text-secondary); max-width: 300px; }
+
+    /* Metrics row */
+    .metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media(max-width:600px) { .metrics-row { grid-template-columns: 1fr 1fr; } }
+
+    .metric {
+      background: var(--bg-input); border: 1px solid rgba(255,255,255,.06);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .metric-label { font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .metric-val   { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--text-primary); }
+    .metric-val.success { color: var(--green); }
+    .metric-val.danger  { color: var(--red); }
+    .metric-val.accent  { color: var(--accent); }
+
+    /* Artifacts */
+    .artifact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+
+    .artifact {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 8px; font-size: 12.5px;
+      font-family: var(--mono);
+    }
+    .artifact.good { background: rgba(16,185,129,.07); border: 1px solid rgba(16,185,129,.2); color: var(--green); }
+    .artifact.bad  { background: rgba(239,68,68,.07);  border: 1px solid rgba(239,68,68,.2);  color: var(--red); }
+    .artifact-icon { flex-shrink: 0; }
+
+    /* Path table */
+    .path-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .path-table tr { border-bottom: 1px solid var(--border); }
+    .path-table tr:last-child { border-bottom: none; }
+    .path-table td { padding: 12px 0; vertical-align: top; }
+    .path-label { color: var(--text-secondary); font-weight: 500; width: 210px; padding-right: 16px; white-space: nowrap; }
+    .path-val   { font-family: var(--mono); font-size: 12px; color: #A5C8E8; word-break: break-all; }
+
+    /* Footer */
+    .footer { text-align: center; font-size: 12px; color: var(--text-muted); padding-top: 8px; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo-mark">PD</div>
+    <span class="brand">Pluto<span>Deploy</span></span>
+    <div class="breadcrumb">
+      <span class="breadcrumb-sep">/</span>
+      <a href="/">Dashboard</a>
+      <span class="breadcrumb-sep">/</span>
+      <span class="breadcrumb-current">Build System</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="timestamp" id="clock"></span>
+    <span class="status-badge online"><span class="pulse-dot"></span>Connected</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── Left: Config panel ── -->
+  <div class="card">
+    <div class="card-title"><span class="card-title-dot"></span>Compiler Configuration</div>
+
+    {% if message %}
+      {% if status == "SUCCESS" %}
+        <div class="alert success">
+          <span class="alert-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <div><strong>Success</strong> — {{ message }}</div>
+        </div>
+      {% else %}
+        <div class="alert failed">
+          <span class="alert-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </span>
+          <div><strong>Build Failed</strong> — {{ message }}</div>
+        </div>
+      {% endif %}
+    {% endif %}
+
+    <form method="POST">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Target Toolchain Version</label>
+        <select name="version">
+          {% for version in versions %}
+          <option value="{{ version }}">{{ version }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Build Output Path</label>
+        <input type="text" name="repo_path" placeholder="/home/researcher/Desktop/PlutoBuilds" required/>
+        <div class="form-hint">Build artifacts will be written to this directory on the host filesystem.</div>
+      </div>
+
+      <button class="btn-execute" type="submit">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Execute Build
+      </button>
+    </form>
+  </div>
+
+  <!-- ── Right: Results workspace ── -->
+  <div class="workspace">
+
+    {% if status %}
+
+    <!-- Runtime summary -->
+    <div class="card">
+      <div class="card-title"><span class="card-title-dot"></span>Runtime Summary</div>
+      <div class="metrics-row">
+        <div class="metric">
+          <div class="metric-label">State</div>
+          <div class="metric-val {% if status == 'SUCCESS' %}success{% else %}danger{% endif %}">{{ status }}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Version</div>
+          <div class="metric-val accent">{{ version }}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Git Ref</div>
+          <div class="metric-val">{{ tag }}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Duration</div>
+          <div class="metric-val">{{ build_time }}<span style="font-size:12px;color:var(--text-muted);">s</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Generated</div>
+          <div class="metric-val success">{{ generated|length }}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Missing</div>
+          <div class="metric-val {% if missing %}danger{% else %}success{% endif %}">{{ missing|length }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generated artifacts -->
+    <div class="card">
+      <div class="card-title"><span class="card-title-dot"></span>Compiled Components</div>
+      <div class="artifact-grid">
+        {% for file in generated %}
+        <div class="artifact good">
+          <span class="artifact-icon">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          {{ file }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Missing artifacts -->
+    {% if missing %}
+    <div class="card" style="border-color: rgba(239,68,68,.2);">
+      <div class="card-title" style="color:var(--red);">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Unresolved Requirements
+      </div>
+      <div class="artifact-grid">
+        {% for file in missing %}
+        <div class="artifact bad">
+          <span class="artifact-icon">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </span>
+          {{ file }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Output paths -->
+    <div class="card">
+      <div class="card-title"><span class="card-title-dot"></span>Output Paths</div>
+      <table class="path-table">
+        <tr>
+          <td class="path-label">Root</td>
+          <td class="path-val">{{ repo_path }}</td>
+        </tr>
+        <tr>
+          <td class="path-label">Workspace</td>
+          <td class="path-val">{{ repo_path }}/build/</td>
+        </tr>
+        <tr>
+          <td class="path-label">Firmware (.frm)</td>
+          <td class="path-val">{{ repo_path }}/build/pluto.frm</td>
+        </tr>
+        <tr>
+          <td class="path-label">DFU Image (.dfu)</td>
+          <td class="path-val">{{ repo_path }}/build/pluto.dfu</td>
+        </tr>
+      </table>
+    </div>
+
+    {% else %}
+
+    <!-- Idle state -->
+    <div class="card">
+      <div class="idle-state">
+        <div class="idle-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </div>
+        <div class="idle-title">Ready to Build</div>
+        <p class="idle-sub">Set your toolchain version and output path, then run the compiler to see results here.</p>
+      </div>
+    </div>
+
+    {% endif %}
+
+    <div class="footer">PlutoDeploy &mdash; Build System &mdash; Engine v2.4</div>
+  </div>
+
+</div>
+
+<script>
+  (function(){
+    const el = document.getElementById('clock');
+    if(!el) return;
+    function tick(){ el.textContent = new Date().toUTCString().replace('GMT','UTC'); }
+    tick(); setInterval(tick, 1000);
+  })();
+</script>
+</body>
+</html>
