@@ -17,6 +17,8 @@
       --accent-glow:   rgba(0, 212, 255, 0.35);
       --green:         #10B981;
       --green-dim:     rgba(16, 185, 129, 0.12);
+      --yellow:        #F59E0B;
+      --yellow-dim:    rgba(245, 158, 11, 0.12);
       --red:           #EF4444;
       --red-dim:       rgba(239, 68, 68, 0.12);
       --text-primary:  #E2E8F0;
@@ -27,6 +29,7 @@
     }
     body { font-family: var(--sans); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; -webkit-font-smoothing: antialiased; }
 
+    /* ── Header ── */
     .header {
       background: rgba(13, 20, 37, 0.85); backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border); padding: 0 32px; height: 64px;
@@ -46,26 +49,34 @@
     .header-right { display: flex; align-items: center; gap: 16px; }
     .timestamp { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
 
+    /* ── Badges ── */
     .status-badge {
       display: inline-flex; align-items: center; gap: 7px;
       padding: 5px 12px; border-radius: 99px;
       font-size: 12px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase;
     }
-    .status-badge.online  { background: var(--green-dim); border: 1px solid rgba(16,185,129,.3); color: var(--green); }
-    .status-badge.offline { background: var(--red-dim);   border: 1px solid rgba(239,68,68,.3);  color: var(--red); }
+    .status-badge.online  { background: var(--green-dim);  border: 1px solid rgba(16,185,129,.3); color: var(--green); }
+    .status-badge.offline { background: var(--red-dim);    border: 1px solid rgba(239,68,68,.3);  color: var(--red); }
     .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; position: relative; }
     .pulse-dot::after {
       content: ''; position: absolute; inset: -3px; border-radius: 50%;
       background: currentColor; opacity: .4;
       animation: pulse 1.8s ease-in-out infinite;
     }
-    @keyframes pulse {
-      0%,100% { transform: scale(1); opacity: .4; }
-      50%      { transform: scale(2); opacity: 0; }
-    }
+    @keyframes pulse { 0%,100%{transform:scale(1);opacity:.4} 50%{transform:scale(2);opacity:0} }
 
+    /* ── Layout ── */
     .container { max-width: 1100px; margin: 0 auto; padding: 36px 24px 64px; }
 
+    /* ── Section label ── */
+    .section-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text-muted);
+      margin: 32px 0 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Cards ── */
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
       border-radius: 14px; padding: 24px;
@@ -79,24 +90,35 @@
       margin-bottom: 10px; display: flex; align-items: center; gap: 7px;
     }
 
-    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media(max-width:640px){ .hero { grid-template-columns: 1fr; } }
-
+    /* ── Value styles ── */
     .info-val { font-size: 22px; font-weight: 600; color: var(--text-primary); }
+    .info-val.mono { font-family: var(--mono); font-size: 16px; }
     .info-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media(max-width:700px){ .grid-2 { grid-template-columns: 1fr; } }
-    .span-full { grid-column: 1 / -1; }
-
+    /* ── Code cards ── */
     .code-card { border-left: 3px solid rgba(0,212,255,.3); }
     .code-card pre {
       font-family: var(--mono); font-size: 12.5px; line-height: 1.75;
       color: #A5C8E8; white-space: pre-wrap; word-break: break-word;
     }
 
-    .build-action { margin-bottom: 28px; }
+    /* ── Accent card variants ── */
+    .card.warn { border-left: 3px solid rgba(245,158,11,.4); }
+    .card.warn pre { color: #FCD34D; }
+    .card.danger { border-left: 3px solid rgba(239,68,68,.4); }
+    .card.danger pre { color: #FCA5A5; }
 
+    /* ── Grids ── */
+    .hero   { display: grid; grid-template-columns: 1fr 1fr;     gap: 16px; margin-bottom: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr;     gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+    .span-full { grid-column: 1 / -1; }
+    @media(max-width:860px){ .grid-3,.grid-4{ grid-template-columns:1fr 1fr; } }
+    @media(max-width:640px){ .hero,.grid-2,.grid-3,.grid-4{ grid-template-columns:1fr; } }
+
+    /* ── Build button ── */
+    .build-action { margin-bottom: 4px; }
     .btn-build {
       display: inline-flex; align-items: center; gap: 10px;
       padding: 13px 28px; border-radius: 10px;
@@ -109,12 +131,20 @@
     }
     .btn-build.active:hover { transform: translateY(-2px); box-shadow: 0 0 32px var(--accent-glow); }
     .btn-build.locked {
-      background: rgba(255,255,255,.04);
-      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
       color: var(--text-muted); cursor: not-allowed;
     }
     .lock-tip { font-size: 11px; font-weight: 400; color: var(--red); margin-left: 6px; }
 
+    /* ── Stat pill (used inside cards) ── */
+    .stat-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600;
+      background: rgba(0,212,255,.08); border: 1px solid rgba(0,212,255,.18); color: var(--accent);
+      margin-top: 8px;
+    }
+
+    /* ── Offline state ── */
     .offline-state {
       display: flex; flex-direction: column; align-items: center;
       justify-content: center; min-height: 380px; text-align: center; gap: 16px;
@@ -126,7 +156,43 @@
     }
     .offline-title { font-size: 22px; font-weight: 600; }
     .offline-sub { font-size: 14px; color: var(--text-secondary); max-width: 340px; }
-    .footer { text-align: center; font-size: 12px; color: var(--text-muted); padding-top: 8px; }
+
+    .footer { text-align: center; font-size: 12px; color: var(--text-muted); padding-top: 32px; }
+
+    /* ── Password overlay ── */
+    .pw-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(8, 13, 26, 0.88); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pw-box {
+      background: var(--bg-card); border: 1px solid var(--border-hover);
+      border-radius: 18px; padding: 40px 36px; width: 100%; max-width: 400px;
+      box-shadow: 0 0 48px rgba(0,212,255,.12);
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    .pw-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: rgba(0,212,255,.08); border: 1px solid rgba(0,212,255,.2);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pw-title  { font-size: 20px; font-weight: 600; }
+    .pw-sub    { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+    .pw-input {
+      width: 100%; padding: 12px 14px; border-radius: 9px;
+      background: rgba(255,255,255,.04); border: 1px solid var(--border);
+      color: var(--text-primary); font-family: var(--mono); font-size: 14px;
+      outline: none; transition: border-color .2s;
+    }
+    .pw-input:focus { border-color: var(--accent); }
+    .pw-submit {
+      width: 100%; padding: 13px; border-radius: 9px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #0080FF);
+      color: #000; font-weight: 700; font-size: 14px; font-family: var(--sans);
+      box-shadow: 0 0 20px var(--accent-glow); transition: all .2s;
+    }
+    .pw-submit:hover { transform: translateY(-1px); box-shadow: 0 0 32px var(--accent-glow); }
+    .pw-note { font-size: 11px; color: var(--text-muted); text-align: center; }
   </style>
 </head>
 <body>
@@ -146,64 +212,35 @@
   </div>
 </header>
 
+{% if needs_password %}
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <div class="pw-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+    </div>
+    <div>
+      <div class="pw-title">Enter Pluto Password</div>
+      <p class="pw-sub">SSH password for <span style="color:var(--accent);font-family:var(--mono)">root@192.168.2.1</span></p>
+    </div>
+    <form method="POST" action="">
+      {% csrf_token %}
+      <input class="pw-input" type="password" name="pluto_password"
+             placeholder="Password" autofocus autocomplete="current-password"/>
+      <div style="height:12px"></div>
+      <button class="pw-submit" type="submit">Connect &amp; Load Dashboard</button>
+    </form>
+    <p class="pw-note">Stored in your session only — never saved to disk.</p>
+  </div>
+</div>
+{% endif %}
+
 <main class="container">
 
-  {% if connected %}
+  {% if not connected %}
 
-  <div class="build-action">
-    <a href="/build/" class="btn-build active">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-      Open Build System
-    </a>
-  </div>
-
-  <div class="hero">
-    <div class="card">
-      <div class="card-label">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-        IP Address
-      </div>
-      <div class="info-val" style="font-family:var(--mono);color:var(--accent);">{{ ip }}</div>
-      <div class="info-sub">Active connection endpoint</div>
-    </div>
-    <div class="card">
-      <div class="card-label">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        Uptime
-      </div>
-      <div class="info-val" style="font-size:15px;font-family:var(--mono);">{{ uptime }}</div>
-      <div class="info-sub">Since last restart</div>
-    </div>
-  </div>
-
-  <div class="grid-2">
-    <div class="card code-card">
-      <div class="card-label">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        Kernel Version
-      </div>
-      <pre>{{ linux_version }}</pre>
-    </div>
-    <div class="card code-card">
-      <div class="card-label">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v4H4zM4 10h4v10H4zM10 10h4v10h-4zM16 10h4v10h-4z"/></svg>
-        Memory Usage
-      </div>
-      <pre>{{ memory }}</pre>
-    </div>
-    <div class="card code-card span-full">
-      <div class="card-label">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12H2M5 12V6a1 1 0 011-1h12a1 1 0 011 1v6M5 12v6a1 1 0 001 1h12a1 1 0 001-1v-6"/></svg>
-        Filesystem Usage
-      </div>
-      <pre>{{ filesystem }}</pre>
-    </div>
-  </div>
-
-  <div class="footer">PlutoDeploy &mdash; Server Monitoring</div>
-
-  {% else %}
-
+  <!-- ══════════════════════════════════════════
+       STATE: OFFLINE
+  ══════════════════════════════════════════ -->
   <div class="build-action">
     <span class="btn-build locked">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
@@ -222,6 +259,232 @@
     </div>
     <span class="status-badge offline"><span class="pulse-dot"></span>Awaiting connection</span>
   </div>
+
+  {% elif needs_password %}
+
+  <!-- ══════════════════════════════════════════
+       STATE: CONNECTED BUT AWAITING PASSWORD
+       (content hidden behind overlay above)
+  ══════════════════════════════════════════ -->
+  <div class="offline-state">
+    <div class="offline-icon" style="background:rgba(0,212,255,.08);border-color:rgba(0,212,255,.2);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+    </div>
+    <div>
+      <div class="offline-title">Pluto Connected</div>
+      <p class="offline-sub">Enter the SSH password above to load device metrics.</p>
+    </div>
+    <span class="status-badge online"><span class="pulse-dot"></span>Awaiting credentials</span>
+  </div>
+
+  {% else %}
+
+  <!-- ══════════════════════════════════════════
+       STATE: CONNECTED + AUTHENTICATED
+  ══════════════════════════════════════════ -->
+
+  <!-- ── Build button ── -->
+  <div class="build-action">
+    <a href="/build/" class="btn-build active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Open Build System
+    </a>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 1 — Identity
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+    Device Identity
+  </div>
+  <div class="hero">
+    <div class="card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        IP Address
+      </div>
+      <div class="info-val mono" style="color:var(--accent);">{{ ip }}</div>
+      <div class="info-sub">Active connection endpoint</div>
+    </div>
+    <div class="card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Hostname
+      </div>
+      <div class="info-val mono">{{ hostname }}</div>
+      <div class="info-sub">Device network name</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 2 — System & CPU
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>
+    CPU &amp; System
+  </div>
+  <div class="grid-4" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="card-label">Kernel</div>
+      <div class="info-val mono" style="font-size:13px;">{{ kernel }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Architecture</div>
+      <div class="info-val mono" style="font-size:13px;">{{ cpu }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">CPU Usage</div>
+      <div class="info-val mono" style="font-size:13px; color:var(--green);">{{ cpu_usage }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Temperature</div>
+      <div class="info-val mono" style="font-size:13px; color:var(--yellow);">{{ temperature }}</div>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-bottom:4px;">
+    <div class="card code-card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Kernel Banner
+      </div>
+      <pre>{{ linux_version }}</pre>
+    </div>
+    <div class="card code-card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+        CPU Summary
+      </div>
+      <pre>{{ cpu_info_summary }}</pre>
+    </div>
+    <div class="card code-card span-full">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+        /proc/cpuinfo
+      </div>
+      <pre>{{ cpu_info }}</pre>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 3 — Memory
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v4H4zM4 10h4v10H4zM10 10h4v10h-4zM16 10h4v10h-4z"/></svg>
+    Memory
+  </div>
+  <div class="grid-2" style="margin-bottom:4px;">
+    <div class="card">
+      <div class="card-label">Summary</div>
+      <div class="info-val mono" style="font-size:13px; color:var(--accent);">{{ memory_detail }}</div>
+    </div>
+    <div class="card code-card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v4H4zM4 10h4v10H4z"/></svg>
+        free -m
+      </div>
+      <pre>{{ memory }}</pre>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 4 — Storage
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    Storage
+  </div>
+  <div class="grid-2" style="margin-bottom:4px;">
+    <div class="card code-card span-full">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12H2M5 12V6a1 1 0 011-1h12a1 1 0 011 1v6M5 12v6a1 1 0 001 1h12a1 1 0 001-1v-6"/></svg>
+        Filesystem Usage — df -h
+      </div>
+      <pre>{{ filesystem }}</pre>
+    </div>
+    <div class="card code-card span-full">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        Active Mounts
+      </div>
+      <pre>{{ mounts }}</pre>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 5 — Uptime & Load
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Uptime &amp; Load
+  </div>
+  <div class="grid-3" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="card-label">Up Since</div>
+      <div class="info-val mono" style="font-size:13px;">{{ uptime_pretty }}</div>
+      <div class="info-sub">Since last restart</div>
+    </div>
+    <div class="card">
+      <div class="card-label">System Time</div>
+      <div class="info-val mono" style="font-size:12px;">{{ system_time }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Load Average</div>
+      <div class="info-val mono" style="font-size:13px; color:var(--green);">{{ load_detail }}</div>
+    </div>
+  </div>
+  <div class="card code-card" style="margin-bottom:4px;">
+    <div class="card-label">Raw uptime</div>
+    <pre>{{ uptime }}</pre>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 6 — Network
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v3M12 11l-6 5M12 11l6 5"/></svg>
+    Network
+  </div>
+  <div class="grid-2" style="margin-bottom:4px;">
+    <div class="card code-card">
+      <div class="card-label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Interfaces &amp; Addresses
+      </div>
+      <pre>{{ network_interfaces }}</pre>
+    </div>
+    <div class="card">
+      <div class="card-label">Active TCP Connections</div>
+      <div class="info-val" style="font-size:36px; font-weight:700; color:var(--accent);">{{ active_connections }}</div>
+      <div class="info-sub">Established connections</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 7 — Processes
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    Top Processes
+  </div>
+  <div class="card code-card" style="margin-bottom:4px;">
+    <div class="card-label">By CPU Usage</div>
+    <pre>{{ processes }}</pre>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 8 — Kernel Logs
+  ══════════════════════════════════════════ -->
+  <div class="section-label">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    Kernel Warnings &amp; Errors
+  </div>
+  <div class="card code-card danger" style="margin-bottom:4px;">
+    <div class="card-label">dmesg — last 5 errors/warnings</div>
+    <pre>{{ dmesg_errors }}</pre>
+  </div>
+
+  <div class="footer">PlutoDeploy &mdash; Server Monitoring</div>
 
   {% endif %}
 

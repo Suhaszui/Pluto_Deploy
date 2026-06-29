@@ -1,184 +1,74 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render
 from django.utils import timezone
-
-from .models import (
-    FirmwareUpload,
-    DeploymentLog,
-    BuildJob
-)
-
-from .forms import FirmwareUploadForm
-
-from .pluto_utils import is_pluto_connected
-
-from .deployment_utils import deploy_firmware
-
-from .verification_utils import wait_for_pluto
-
-from .device_info_utils import (
-    get_linux_version,
-    get_memory,
-    get_filesystem,
-    get_uptime
-)
-
+from .models import BuildJob
 from .build_utils import (
-    repo_exists,
     update_repo,
     get_versions,
     checkout_version,
+    current_tag,
     build_firmware,
     verify_build_artifacts,
-    artifact_count,
-    copy_build_directory,
-    current_tag,
-    )
+    copy_build_directory
+)
+from django.shortcuts import render
+from . import device_info_utils as pluto
+
 
 def dashboard(request):
+    """
+    GET  → show connection status; if connected and no password in session,
+           show the password prompt overlay.
+    POST → receive password, store in session, fetch all data and render.
+    """
 
-    total_firmware = FirmwareUpload.objects.count()
-
-    total_deployments = DeploymentLog.objects.count()
-
-    successful_deployments = (
-        DeploymentLog.objects.filter(
-            status="SUCCESS"
-        ).count()
-    )
-
-    context = {
-        "connected": is_pluto_connected(),
-        "total_firmware": total_firmware,
-        "total_deployments": total_deployments,
-        "successful_deployments": successful_deployments
-    }
-    linux_version = ""
-
-    memory = ""
-
-    filesystem = ""
-
-    uptime = ""
-
-    if is_pluto_connected():
-
-     linux_version = get_linux_version()
-
-     memory = get_memory()
-
-     filesystem = get_filesystem()
-
-     uptime = get_uptime()
-     
-    return render(
-        request,
-        "dashboard/dashboard.html",
-        context
-    )
-    
-
-def upload_firmware(request):
-
+    # ── Handle password submission ─────────────────────────────────────────
     if request.method == "POST":
+        password = request.POST.get("pluto_password", "").strip()
+        if password:
+            request.session["pluto_password"] = password
 
-        form = FirmwareUploadForm(
-            request.POST,
-            request.FILES
-        )
+    # ── Restore password from session ─────────────────────────────────────
+    session_password = request.session.get("pluto_password", "")
+    if session_password:
+        pluto.set_password(session_password)
 
-        if form.is_valid():
+    # ── Check connection ───────────────────────────────────────────────────
+    connected = pluto.is_pluto_connected()
 
-            form.save()
+    # ── Base context ───────────────────────────────────────────────────────
+    context = {
+        "connected":          connected,
+        "needs_password":     connected and not session_password,
+        "ip":                 "",
+        "hostname":           "",
+        "linux_version":      "",
+        "kernel":             "",
+        "cpu":                "",
+        "cpu_info":           "",
+        "cpu_info_summary":   "",
+        "cpu_usage":          "",
+        "temperature":        "",
+        "memory":             "",
+        "memory_detail":      "",
+        "filesystem":         "",
+        "mounts":             "",
+        "uptime":             "",
+        "uptime_pretty":      "",
+        "system_time":        "",
+        "load":               "",
+        "load_detail":        "",
+        "network_interfaces": "",
+        "active_connections": "",
+        "processes":          "",
+        "dmesg_errors":       "",
+    }
 
-            return redirect("/")
+    # ── Fetch data (parallel) only when connected + password present ───────
+    if connected and session_password:
+        data = pluto.fetch_all_data()
+        context.update(data)
 
-    else:
-
-        form = FirmwareUploadForm()
-
-    return render(
-        request,
-        "dashboard/upload.html",
-        {
-            "form": form
-        }
-    )
-
-
-def firmware_repository(request):
-
-    firmwares = FirmwareUpload.objects.all().order_by(
-        "-uploaded_at"
-    )
-
-    return render(
-        request,
-        "dashboard/firmware_repository.html",
-        {
-            "firmwares": firmwares
-        }
-    )
-
-
-def deploy_selected_firmware(
-    request,
-    firmware_id
-):
-
-    firmware = FirmwareUpload.objects.get(
-        id=firmware_id
-    )
-
-    success = deploy_firmware(
-        firmware.firmware.path
-    )
-
-    if success:
-
-        online = wait_for_pluto()
-
-        if online:
-
-            DeploymentLog.objects.create(
-                firmware_name=firmware.firmware.name,
-                status="SUCCESS",
-                message="Firmware deployed and Pluto online"
-            )
-
-        else:
-
-            DeploymentLog.objects.create(
-                firmware_name=firmware.firmware.name,
-                status="WARNING",
-                message="Firmware copied but Pluto not detected"
-            )
-
-    else:
-
-        DeploymentLog.objects.create(
-            firmware_name=firmware.firmware.name,
-            status="FAILED",
-            message="Deployment failed"
-        )
-
-    return redirect(
-        "/firmwares/"
-    )
-
-
-def deployment_logs(request):
-
-    logs = DeploymentLog.objects.all().order_by(
-        "-timestamp"
-    )
-
-    return render(
-        request,
-        "dashboard/deployment_logs.html",
-        {
-            "logs": logs
-        }
-    )
+    return render(request, "dashboard/dashboard.html", context)
 
 def build_page(request):
 
@@ -228,9 +118,7 @@ def build_page(request):
 
             build_job.completed_at = timezone.now()
 
-            if code == 0 and len(
-                missing
-            ) == 0:
+            if code == 0 and len(missing) == 0:
 
                 copy_build_directory(
                     output_path
@@ -238,17 +126,13 @@ def build_page(request):
 
                 build_job.status = "SUCCESS"
 
-                message = (
-                    "Build Successful"
-                )
+                message = "Build Successful"
 
             else:
 
                 build_job.status = "FAILED"
 
-                message = (
-                    "Build Failed"
-                )
+                message = "Build Failed"
 
             build_job.save()
 
@@ -286,9 +170,7 @@ def build_page(request):
 
             build_job.status = "FAILED"
 
-            build_job.build_log = str(
-                e
-            )
+            build_job.build_log = str(e)
 
             build_job.completed_at = timezone.now()
 
@@ -304,9 +186,7 @@ def build_page(request):
 
                     "versions": versions,
 
-                    "message": str(
-                        e
-                    )
+                    "message": str(e)
 
                 }
 

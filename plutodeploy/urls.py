@@ -5,10 +5,6 @@ from django.conf.urls.static import static
 
 from dashboard.views import (
     dashboard,
-    upload_firmware,
-    firmware_repository,
-    deploy_selected_firmware,
-    deployment_logs,
     build_page
 )
 
@@ -20,29 +16,6 @@ urlpatterns = [
         name="dashboard"
     ),
 
-    path(
-        "upload/",
-        upload_firmware,
-        name="upload_firmware"
-    ),
-
-    path(
-        "firmwares/",
-        firmware_repository,
-        name="firmware_repository"
-    ),
-
-    path(
-        "deploy/<int:firmware_id>/",
-        deploy_selected_firmware,
-        name="deploy_firmware"
-    ),
-
-    path(
-        "logs/",
-        deployment_logs,
-        name="deployment_logs"
-    ),
 
     path(
         "build/",
