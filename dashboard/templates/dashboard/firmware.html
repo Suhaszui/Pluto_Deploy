@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PlutoDeploy — Firmware Update</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-base:       #080D1A;
+      --bg-card:       #0D1425;
+      --bg-input:      #060A14;
+      --border:        rgba(0, 180, 255, 0.10);
+      --border-hover:  rgba(0, 212, 255, 0.30);
+      --accent:        #00D4FF;
+      --accent-glow:   rgba(0, 212, 255, 0.35);
+      --accent-dim:    rgba(0, 212, 255, 0.10);
+      --green:         #10B981;
+      --green-dim:     rgba(16, 185, 129, 0.10);
+      --red:           #EF4444;
+      --red-dim:       rgba(239, 68, 68, 0.10);
+      --amber:         #F59E0B;
+      --amber-dim:     rgba(245, 158, 11, 0.10);
+      --text-primary:  #E2E8F0;
+      --text-secondary:#8892A4;
+      --text-muted:    #4A5568;
+      --mono:          'JetBrains Mono', monospace;
+      --sans:          'Inter', sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    .header {
+      background: rgba(13, 20, 37, 0.85); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border); padding: 0 32px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; }
+    .logo-mark {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), #0080FF);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; color: #000;
+      box-shadow: 0 0 16px var(--accent-glow); flex-shrink: 0; margin-right: 8px;
+    }
+    .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; margin-right: 12px; }
+    .brand span { color: var(--accent); }
+    .nav-row { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
+    .nav-link {
+      font-size: 13px; font-weight: 500; color: var(--text-secondary); text-decoration: none;
+      padding: 7px 12px; border-radius: 7px; transition: all .15s;
+    }
+    .nav-link:hover { color: var(--text-primary); background: rgba(255,255,255,.04); }
+    .nav-link.active { color: var(--accent); background: var(--accent-dim); }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .timestamp { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 99px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    .status-badge.online { background: var(--green-dim); border: 1px solid rgba(16,185,129,.3); color: var(--green); }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; position: relative; }
+    .pulse-dot::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: currentColor; opacity: .4; animation: pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); opacity: .4; } 50% { transform: scale(2); opacity: 0; } }
+    .container {
+      max-width: 1280px; margin: 0 auto; padding: 36px 24px 64px;
+      display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start;
+    }
+    @media(max-width: 900px) { .container { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; transition: border-color .2s, box-shadow .2s; }
+    .card-title { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .card-title-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
+    select, input[type="text"], input[type="password"] {
+      width: 100%; padding: 11px 14px; background: var(--bg-input); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 8px; color: var(--text-primary); font-family: var(--mono); font-size: 13px;
+      transition: border-color .2s, box-shadow .2s; appearance: none;
+    }
+    select:focus, input[type="text"]:focus, input[type="password"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238892A4' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+    .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+    .form-hint.warn { color: var(--amber); }
+    .btn-execute {
+      width: 100%; padding: 13px; background: linear-gradient(135deg, var(--green), #059669);
+      color: #042713; border: none; border-radius: 10px; font-family: var(--sans); font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: all .2s; box-shadow: 0 0 20px rgba(16,185,129,.25);
+      display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px;
+    }
+    .btn-execute:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(16,185,129,.4); }
+    .btn-execute:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-secondary {
+      padding: 11px 18px; background: var(--accent-dim); border: 1px solid rgba(0,212,255,.25);
+      border-radius: 9px; color: var(--accent); font-family: var(--sans); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-secondary:hover { background: rgba(0,212,255,.16); border-color: rgba(0,212,255,.4); }
+    .btn-secondary:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-confirm {
+      padding: 13px 22px; background: linear-gradient(135deg, var(--amber), #D97706);
+      color: #2B1602; border: none; border-radius: 10px; font-family: var(--sans); font-size: 13.5px; font-weight: 700;
+      cursor: pointer; transition: all .2s; box-shadow: 0 0 18px rgba(245,158,11,.25);
+      display: inline-flex; align-items: center; gap: 9px;
+    }
+    .btn-confirm:hover { transform: translateY(-2px); box-shadow: 0 0 28px rgba(245,158,11,.4); }
+    .btn-confirm:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .alert { padding: 14px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 13px; display: flex; align-items: center; gap: 10px; border: 1px solid transparent; flex-wrap: wrap; }
+    .alert-icon { flex-shrink: 0; }
+    .alert.success { background: var(--green-dim); border-color: rgba(16,185,129,.25); color: var(--green); }
+    .alert.failed  { background: var(--red-dim);   border-color: rgba(239,68,68,.25);  color: var(--red); }
+    .alert.warn    { background: var(--amber-dim); border-color: rgba(245,158,11,.25); color: var(--amber); }
+    .alert ul { margin: 4px 0 0 16px; padding: 0; }
+    .workspace { display: flex; flex-direction: column; gap: 20px; }
+    .idle-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 420px; text-align: center; gap: 12px; padding: 40px; }
+    .idle-icon { width: 64px; height: 64px; background: var(--green-dim); border: 1px solid rgba(16,185,129,.2); border-radius: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+    .idle-title { font-size: 18px; font-weight: 600; color: var(--text-primary); }
+    .idle-sub { font-size: 13px; color: var(--text-secondary); max-width: 320px; line-height: 1.6; }
+    .pipeline { display: flex; align-items: center; gap: 0; padding: 4px 0 18px; flex-wrap: wrap; }
+    .pipeline-step { display: flex; align-items: center; gap: 9px; }
+    .pipeline-dot {
+      width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      background: var(--bg-input); border: 1.5px solid rgba(255,255,255,.1); color: var(--text-muted);
+      font-size: 11px; font-weight: 700; flex-shrink: 0; transition: all .25s;
+    }
+    .pipeline-dot.done { background: var(--green-dim); border-color: rgba(16,185,129,.4); color: var(--green); }
+    .pipeline-dot.current { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 4px rgba(0,212,255,.12); }
+    .pipeline-dot.failed { background: var(--red-dim); border-color: rgba(239,68,68,.4); color: var(--red); }
+    .pipeline-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+    .pipeline-step.done .pipeline-label, .pipeline-step.current .pipeline-label { color: var(--text-primary); }
+    .pipeline-line { width: 28px; height: 1.5px; background: rgba(255,255,255,.1); margin: 0 4px; }
+    .pipeline-line.done { background: rgba(16,185,129,.4); }
+    .live-banner { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
+    .live-spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(0,212,255,.2); border-top-color: var(--accent); animation: spin .8s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .live-banner-text { flex: 1; }
+    .live-banner-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .live-banner-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; font-family: var(--mono); }
+    .led-card { border-color: rgba(245,158,11,.3); background: linear-gradient(180deg, rgba(245,158,11,.05), var(--bg-card) 60%); }
+    .led-visual { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 26px 0 30px; }
+    .led-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 14px rgba(245,158,11,.7); animation: ledBlink 1s ease-in-out infinite; }
+    .led-dot:nth-child(2) { animation-delay: .25s; }
+    .led-dot:nth-child(3) { animation-delay: .5s; }
+    @keyframes ledBlink { 0%,100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+    .led-steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+    .led-step { display: flex; gap: 12px; align-items: flex-start; font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+    .led-step-icon { width: 22px; height: 22px; border-radius: 6px; background: var(--amber-dim); border: 1px solid rgba(245,158,11,.25); color: var(--amber); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .led-step strong { color: var(--text-primary); }
+    .led-confirm-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+    .led-confirm-text { font-size: 12px; color: var(--text-muted); max-width: 360px; }
+    .verify-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 4px; }
+    @media(max-width:700px) { .verify-grid { grid-template-columns: 1fr; } }
+    .verify-tile { background: var(--bg-input); border: 1px solid rgba(255,255,255,.06); border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+    .verify-tile-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .verify-tile-icon.pending { background: rgba(255,255,255,.04); color: var(--text-muted); }
+    .verify-tile-icon.ok { background: var(--green-dim); color: var(--green); }
+    .verify-tile-icon.bad { background: var(--red-dim); color: var(--red); }
+    .verify-tile-text { min-width: 0; }
+    .verify-tile-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .verify-tile-val { font-family: var(--mono); font-size: 12.5px; color: var(--text-primary); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ssh-snippet { background: var(--bg-input); border: 1px solid rgba(255,255,255,.07); border-radius: 9px; padding: 14px 16px; font-family: var(--mono); font-size: 12px; color: #A5C8E8; margin-top: 14px; line-height: 1.8; }
+    .ssh-snippet .muted { color: var(--text-muted); }
+    .version-banner {
+      display: flex; align-items: center; gap: 14px; padding: 16px 18px;
+      background: linear-gradient(135deg, rgba(16,185,129,.1), rgba(0,212,255,.06));
+      border: 1px solid rgba(16,185,129,.25); border-radius: 12px; margin-top: 14px;
+    }
+    .version-banner-icon { width: 38px; height: 38px; border-radius: 9px; background: var(--green-dim); border: 1px solid rgba(16,185,129,.3); color: var(--green); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .version-banner-label { font-size: 10.5px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--text-muted); }
+    .version-banner-val { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--green); margin-top: 2px; }
+    .log-panel { padding: 0; overflow: hidden; }
+    .log-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .log-output { background: var(--bg-input); font-family: var(--mono); font-size: 12px; line-height: 1.7; color: #A5C8E8; padding: 18px 20px; max-height: 360px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+    .log-output::-webkit-scrollbar { width: 8px; }
+    .log-output::-webkit-scrollbar-thumb { background: rgba(0,212,255,.15); border-radius: 4px; }
+    .log-cursor { display: inline-block; width: 7px; height: 13px; background: var(--accent); margin-left: 2px; animation: blink 1s step-end infinite; vertical-align: text-bottom; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-radius: 9px; background: var(--bg-input); border: 1px solid rgba(255,255,255,.05); text-decoration: none; transition: border-color .15s; }
+    .history-item:hover { border-color: var(--border-hover); }
+    .history-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .history-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .history-dot.SUCCESS { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .history-dot.FAILED { background: var(--red); box-shadow: 0 0 6px var(--red); }
+    .history-dot.running { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: pulse 1.5s ease-in-out infinite; }
+    .history-text { min-width: 0; }
+    .history-version { font-family: var(--mono); font-size: 12.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-time { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+    .history-empty { font-size: 12.5px; color: var(--text-muted); padding: 8px 0; }
+    .path-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .path-table tr { border-bottom: 1px solid var(--border); }
+    .path-table tr:last-child { border-bottom: none; }
+    .path-table td { padding: 9px 0; vertical-align: top; }
+    .path-label { color: var(--text-secondary); font-weight: 500; width: 80px; padding-right: 12px; white-space: nowrap; }
+    .path-val { font-family: var(--mono); font-size: 11.5px; color: #A5C8E8; word-break: break-all; }
+    .footer { text-align: center; font-size: 12px; color: var(--text-muted); padding-top: 8px; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo-mark">PD</div>
+    <span class="brand">Pluto<span>Deploy</span></span>
+    <nav class="nav-row">
+      <a href="/" class="nav-link">Dashboard</a>
+      <a href="{% url 'build_page' %}" class="nav-link">Build</a>
+      <a href="{% url 'firmware_page' %}" class="nav-link active">Firmware</a>
+    </nav>
+  </div>
+  <div class="header-right">
+    <span class="timestamp" id="clock"></span>
+    <span class="status-badge online"><span class="pulse-dot"></span>Connected</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-title"><span class="card-title-dot"></span>Flash Configuration</div>
+
+    {% if errors %}
+      <div class="alert failed">
+        <span class="alert-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+        <div><ul>{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul></div>
+      </div>
+    {% endif %}
+
+    {% if not job %}
+    <form method="POST" id="firmwareForm">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Build Output Path</label>
+        <input type="text" name="frm_path" id="frmPathInput"
+               value="{{ preselect_path }}"
+               placeholder="/home/researcher/Desktop/PlutoBuilds/build/pluto.frm"
+               required/>
+        <div class="form-hint">Paste the path to <code>pluto.frm</code>, or just the build output folder — both work.</div>
+      </div>
+
+      {% if recent_builds %}
+      <div class="form-group">
+        <label class="form-label">Or Pick a Recent Build</label>
+        <select id="recentBuildSelect">
+          <option value="">— select to autofill path above —</option>
+          {% for b in recent_builds %}
+          <option value="{{ b.output_path }}/build/pluto.frm">{{ b.version }} — {{ b.completed_at|date:"M d, H:i" }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-hint">Selecting one here just fills the path field above.</div>
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label">Device IP</label>
+        <input type="text" name="target_ip" value="192.168.2.1" placeholder="192.168.2.1"/>
+        <div class="form-hint">Default Pluto USB-network address. Leave as-is unless you've changed it.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Sudo Password <span style="text-transform:none;font-weight:400;color:var(--text-muted);">(optional)</span></label>
+        <input type="password" name="sudo_password" placeholder="Password" autocomplete="off"/>
+      </div>
+
+      <button class="btn-execute" type="submit">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Start Firmware Update
+      </button>
+    </form>
+
+    {% else %}
+      <table class="path-table">
+        <tr><td class="path-label">Image</td><td class="path-val">{{ job.frm_path }}</td></tr>
+        <tr><td class="path-label">Device IP</td><td class="path-val">{{ job.target_ip }}</td></tr>
+        {% if job.mount_path %}<tr><td class="path-label">Mounted at</td><td class="path-val">{{ job.mount_path }}</td></tr>{% endif %}
+        {% if job.device_version %}<tr><td class="path-label">Version</td><td class="path-val" style="color:var(--green);font-weight:700;">{{ job.device_version }}</td></tr>{% endif %}
+      </table>
+      <a href="{% url 'firmware_page' %}" class="btn-secondary" style="margin-top:18px;width:100%;justify-content:center;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Start Another Update
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="workspace">
+
+    {% if job %}
+
+    <div class="card">
+      <div class="pipeline" id="pipeline">
+        <div class="pipeline-step" data-stage="DETECTING"><div class="pipeline-dot">1</div><span class="pipeline-label">Detect</span></div>
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step" data-stage="COPYING"><div class="pipeline-dot">2</div><span class="pipeline-label">Copy</span></div>
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step" data-stage="SYNCING"><div class="pipeline-dot">3</div><span class="pipeline-label">Sync &amp; Eject</span></div>
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step" data-stage="FLASHING"><div class="pipeline-dot">4</div><span class="pipeline-label">Flashing</span></div>
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step" data-stage="VERIFYING"><div class="pipeline-dot">5</div><span class="pipeline-label">Verify</span></div>
+      </div>
+    </div>
+
+    <div class="card live-banner" id="liveBanner" style="display:none;">
+      <div class="live-spinner"></div>
+      <div class="live-banner-text">
+        <div class="live-banner-title" id="liveTitle">Working ...</div>
+        <div class="live-banner-sub" id="liveSub">—</div>
+      </div>
+    </div>
+
+    <div class="card led-card" id="ledCard" style="display:none;">
+      <div class="card-title" style="color:var(--amber);">
+        <span class="card-title-dot" style="background:var(--amber);box-shadow:0 0 6px var(--amber);"></span>
+        Device Is Flashing
+      </div>
+      <div class="led-visual">
+        <div class="led-dot"></div>
+        <div class="led-dot"></div>
+        <div class="led-dot"></div>
+      </div>
+      <div class="led-steps">
+        <div class="led-step">
+          <span class="led-step-icon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </span>
+          <span><strong>Watch the Pluto's LEDs</strong> — they will blink rapidly while the new firmware is written to FLASH memory. This is expected and normal.</span>
+        </div>
+        <div class="led-step">
+          <span class="led-step-icon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 11-9-9"/></svg>
+          </span>
+          <span><strong>Do not unplug the device</strong> — the update started automatically when the USB volume was ejected. This typically takes about 4 minutes.</span>
+        </div>
+        <div class="led-step">
+          <span class="led-step-icon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span><strong>Device will reboot automatically</strong> once programming finishes. Wait until LED activity fully stabilizes (stops blinking) before clicking below.</span>
+        </div>
+      </div>
+      <div class="led-confirm-row">
+        <span class="led-confirm-text">Once all LEDs have stopped blinking and the device has rebooted, confirm here to run automatic network and version verification.</span>
+        <button class="btn-confirm" id="confirmStableBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+          LEDs Stabilized — Continue
+        </button>
+      </div>
+    </div>
+
+    <div class="card" id="verifyCard" style="display:none;">
+      <div class="card-title"><span class="card-title-dot"></span>Connectivity &amp; Version Verification</div>
+      <div class="verify-grid">
+        <div class="verify-tile">
+          <span class="verify-tile-icon pending" id="pingIcon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+          </span>
+          <div class="verify-tile-text">
+            <div class="verify-tile-label">Ping</div>
+            <div class="verify-tile-val" id="pingVal">{{ job.target_ip }}</div>
+          </div>
+        </div>
+        <div class="verify-tile">
+          <span class="verify-tile-icon pending" id="sshIcon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </span>
+          <div class="verify-tile-text">
+            <div class="verify-tile-label">SSH uname</div>
+            <div class="verify-tile-val" id="sshVal">{{ job.device_uname|default:"pending" }}</div>
+          </div>
+        </div>
+        <div class="verify-tile">
+          <span class="verify-tile-icon pending" id="versionIcon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </span>
+          <div class="verify-tile-text">
+            <div class="verify-tile-label">/etc/version</div>
+            <div class="verify-tile-val" id="versionVal">{{ job.device_version|default:"pending" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ssh-snippet">
+        <span class="muted">$</span> ping {{ job.target_ip }}<br/>
+        <span class="muted">$</span> ssh root@{{ job.target_ip }}<span class="muted"> &nbsp;# password: analog</span><br/>
+        <span class="muted">$</span> cat /etc/version
+      </div>
+
+      <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
+  <button type="button" id="openInfoHtmlBtn"
+     style="display:inline-flex;align-items:center;gap:7px;padding:8px 14px;
+            background:var(--accent-dim);border:1px solid rgba(0,212,255,.25);
+            border-radius:8px;color:var(--accent);font-size:12.5px;font-weight:600;
+            cursor:pointer;transition:all .15s;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+    </svg>
+    Open info.html on device
+  </button>
+  <span style="font-size:11px;color:var(--text-muted);">Opens automatically on success — click to reopen if you closed it.</span>
+</div>
+
+      <div class="version-banner" id="versionBanner" style="{% if not job.device_version %}display:none;{% endif %}">
+        <div class="version-banner-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <div class="version-banner-label">Confirmed running firmware version</div>
+          <div class="version-banner-val" id="versionBannerVal">{{ job.device_version|default:"—" }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultAlertWrap" style="{% if job.is_running %}display:none;{% endif %}">
+      {% if job.status == "SUCCESS" %}
+        <div class="alert success">
+          <span class="alert-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <div><strong>Firmware Update Complete</strong> — device verified online{% if job.device_version %}, running <strong>{{ job.device_version }}</strong>{% endif %}.</div>
+        </div>
+      {% elif job.status == "FAILED" %}
+        <div class="alert failed">
+          <span class="alert-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+          <div style="flex:1;"><strong>Update Failed</strong> — {{ job.error_message|default:"see log below." }}</div>
+          {% if job.mount_path %}
+            {% if job.ejected %}
+              <button class="btn-secondary" id="retryVerifyBtn" style="flex-shrink:0;">Retry Verify</button>
+            {% elif "password" in job.error_message %}
+              <form id="retryEjectPasswordForm" style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+                <input type="password" id="sudoPasswordRetryInput" placeholder="Password" autocomplete="off"
+                       style="width:150px;"/>
+                <button type="submit" class="btn-secondary" id="retryEjectPwBtn">Retry Eject</button>
+              </form>
+            {% else %}
+              <button class="btn-secondary" id="retryEjectBtn" style="flex-shrink:0;">Retry Eject</button>
+            {% endif %}
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card log-panel">
+      <div class="log-panel-header">
+        <div class="card-title" style="margin-bottom:0;"><span class="card-title-dot"></span>Update Log</div>
+        <span class="status-badge {% if job.status == 'SUCCESS' %}online{% endif %}" id="logStatusBadge"
+              style="{% if job.status != 'SUCCESS' %}background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text-muted);{% endif %}">
+          {{ job.get_status_display }}
+        </span>
+      </div>
+      <div class="log-output" id="logOutput">{{ job.build_log }}<span class="log-cursor" id="logCursor" style="{% if not job.is_running %}display:none;{% endif %}"></span></div>
+    </div>
+
+    {% else %}
+
+    <div class="card">
+      <div class="idle-state">
+        <div class="idle-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.6"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <div class="idle-title">Ready to Flash</div>
+        <p class="idle-sub">Plug your Pluto in via USB so it mounts as a mass-storage device, then enter the path to your <code>pluto.frm</code> on the left and start the update.</p>
+      </div>
+    </div>
+
+    {% endif %}
+
+    <div class="card">
+      <div class="card-title"><span class="card-title-dot"></span>Recent Updates</div>
+      <div class="history-list">
+        {% for h in history %}
+        <a class="history-item" href="{% url 'firmware_job_status_page' h.id %}">
+          <div class="history-left">
+            <span class="history-dot {% if h.is_running %}running{% else %}{{ h.status }}{% endif %}"></span>
+            <div class="history-text">
+              <div class="history-version">{% if h.device_version %}{{ h.device_version }}{% else %}{{ h.target_ip }}{% endif %}</div>
+              <div class="history-time">{{ h.created_at|date:"M d, H:i" }}</div>
+            </div>
+          </div>
+          <span style="font-size:11px;color:var(--text-muted);">{{ h.get_status_display }}</span>
+        </a>
+        {% empty %}
+        <div class="history-empty">No firmware updates yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="footer">PlutoDeploy &mdash; Firmware Update &mdash; Engine v2.4</div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    const el = document.getElementById('clock');
+    if (!el) return;
+    function tick(){ el.textContent = new Date().toUTCString().replace('GMT','UTC'); }
+    tick(); setInterval(tick, 1000);
+  })();
+
+  document.getElementById('recentBuildSelect')?.addEventListener('change', function(){
+    if (this.value) document.getElementById('frmPathInput').value = this.value;
+  });
+
+  (function(){
+    const jobId = "{{ job.id|default:'' }}";
+    if (!jobId) return;
+
+    const isRunningInit = {{ job.is_running|yesno:"true,false" }};
+
+    const logOutput      = document.getElementById('logOutput');
+    const logCursor      = document.getElementById('logCursor');
+    const liveBanner     = document.getElementById('liveBanner');
+    const liveTitle      = document.getElementById('liveTitle');
+    const liveSub        = document.getElementById('liveSub');
+    const ledCard        = document.getElementById('ledCard');
+    const verifyCard     = document.getElementById('verifyCard');
+    const resultAlertWrap= document.getElementById('resultAlertWrap');
+    const logStatusBadge = document.getElementById('logStatusBadge');
+    const confirmBtn     = document.getElementById('confirmStableBtn');
+    const retryVerifyBtn = document.getElementById('retryVerifyBtn');
+    const retryEjectBtn  = document.getElementById('retryEjectBtn');
+    const retryEjectPasswordForm = document.getElementById('retryEjectPasswordForm');
+    const openInfoHtmlBtn = document.getElementById('openInfoHtmlBtn');
+    const pingIcon       = document.getElementById('pingIcon');
+    const sshIcon        = document.getElementById('sshIcon');
+    const sshVal         = document.getElementById('sshVal');
+    const versionIcon    = document.getElementById('versionIcon');
+    const versionVal     = document.getElementById('versionVal');
+    const versionBanner  = document.getElementById('versionBanner');
+    const versionBannerVal = document.getElementById('versionBannerVal');
+
+    const stageOrder = ['PENDING','DETECTING','COPYING','SYNCING','FLASHING','VERIFYING'];
+
+    function csrf(){
+      const m = document.cookie.match(/csrftoken=([^;]+)/);
+      return m ? m[1] : '';
+    }
+
+    function updatePipeline(status){
+      document.querySelectorAll('.pipeline-step').forEach(step => {
+        const dot = step.querySelector('.pipeline-dot');
+        const idx = stageOrder.indexOf(step.dataset.stage);
+        const cur = stageOrder.indexOf(status);
+        dot.classList.remove('done','current','failed');
+        if (status === 'FAILED') {
+          if (idx <= cur) dot.classList.add('failed');
+        } else if (idx < cur || status === 'SUCCESS') {
+          dot.classList.add('done');
+        } else if (idx === cur) {
+          dot.classList.add('current');
+        }
+      });
+      document.querySelectorAll('.pipeline-line').forEach((line, i) => {
+        const cur = stageOrder.indexOf(status);
+        line.classList.toggle('done', i < cur || status === 'SUCCESS');
+      });
+    }
+
+    function render(data){
+      const atBottom = logOutput.scrollHeight - logOutput.scrollTop <= logOutput.clientHeight + 30;
+      logOutput.childNodes[0].textContent = data.log || '';
+      if (atBottom) logOutput.scrollTop = logOutput.scrollHeight;
+
+      logStatusBadge.textContent = data.status_display;
+      updatePipeline(data.status);
+
+      if (data.status === 'FLASHING') {
+        ledCard.style.display = '';
+        liveBanner.style.display = 'none';
+      } else {
+        ledCard.style.display = 'none';
+        if (['DETECTING','COPYING','SYNCING','VERIFYING'].includes(data.status)) {
+          liveBanner.style.display = 'flex';
+          liveTitle.textContent = data.status_display;
+          liveSub.textContent = data.status === 'VERIFYING'
+            ? 'Pinging device, checking SSH, reading /etc/version ...'
+            : 'Working ...';
+        }
+      }
+
+      if (['VERIFYING','SUCCESS','FAILED'].includes(data.status)) {
+        verifyCard.style.display = '';
+        if (data.status === 'VERIFYING') {
+          pingIcon.className = 'verify-tile-icon pending';
+          sshIcon.className  = 'verify-tile-icon pending';
+          versionIcon.className = 'verify-tile-icon pending';
+        }
+      }
+
+      if (!data.is_running) {
+        logCursor.style.display = 'none';
+        liveBanner.style.display = 'none';
+        if (data.status !== 'FLASHING') ledCard.style.display = 'none';
+        resultAlertWrap.style.display = '';
+
+        if (data.status === 'SUCCESS') {
+          pingIcon.className = 'verify-tile-icon ok';
+          sshIcon.className  = 'verify-tile-icon ok';
+          sshVal.textContent = data.device_uname || 'verified';
+          // Auto-open already happened server-side (xdg-open) as soon as
+          // verification succeeded — no browser-side window.open here,
+          // since that's exactly what was getting blocked/404'd before.
+
+          if (data.device_version) {
+            versionIcon.className = 'verify-tile-icon ok';
+            versionVal.textContent = data.device_version;
+            versionBannerVal.textContent = data.device_version;
+            versionBanner.style.display = 'flex';
+          } else {
+            versionIcon.className = 'verify-tile-icon bad';
+            versionVal.textContent = 'unreadable';
+          }
+
+          logStatusBadge.className = 'status-badge online';
+        } else if (data.status === 'FAILED') {
+          if (verifyCard.style.display !== 'none') {
+            const pingFailed = data.error_message && data.error_message.includes('ping');
+            pingIcon.className = 'verify-tile-icon ' + (pingFailed ? 'bad' : 'ok');
+            sshIcon.className  = 'verify-tile-icon bad';
+            versionIcon.className = 'verify-tile-icon bad';
+          }
+        }
+
+        setTimeout(() => window.location.reload(), 700);
+        return;
+      }
+
+      setTimeout(poll, 1500);
+    }
+
+    function poll(){
+      fetch(`/firmware/${jobId}/status/`)
+        .then(r => r.json())
+        .then(render)
+        .catch(() => setTimeout(poll, 3000));
+    }
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', () => {
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation:spin .8s linear infinite"><path d="M21 12a9 9 0 11-9-9"/></svg> Starting verification ...`;
+        fetch(`/firmware/${jobId}/confirm-stabilized/`, {
+          method: 'POST', headers: { 'X-CSRFToken': csrf() }
+        }).then(() => {
+          ledCard.style.display = 'none';
+          liveBanner.style.display = 'flex';
+          liveTitle.textContent = 'Verifying';
+          liveSub.textContent = 'Pinging device, checking SSH, reading /etc/version ...';
+          poll();
+        });
+      });
+    }
+
+    if (openInfoHtmlBtn) {
+      openInfoHtmlBtn.addEventListener('click', () => {
+        const original = openInfoHtmlBtn.innerHTML;
+        openInfoHtmlBtn.disabled = true;
+        openInfoHtmlBtn.textContent = 'Opening ...';
+        fetch(`/firmware/${jobId}/open-info-html/`, {
+          method: 'POST', headers: { 'X-CSRFToken': csrf() }
+        })
+          .then(r => r.json())
+          .then(data => {
+            openInfoHtmlBtn.disabled = false;
+            openInfoHtmlBtn.innerHTML = original;
+            if (!data.ok) {
+              alert(`Couldn't auto-open. Open this manually:\n${data.target}`);
+            }
+          })
+          .catch(() => {
+            openInfoHtmlBtn.disabled = false;
+            openInfoHtmlBtn.innerHTML = original;
+          });
+      });
+    }
+
+    if (retryVerifyBtn) {
+      retryVerifyBtn.addEventListener('click', () => {
+        retryVerifyBtn.disabled = true;
+        retryVerifyBtn.textContent = 'Retrying ...';
+        fetch(`/firmware/${jobId}/retry-verify/`, {
+          method: 'POST', headers: { 'X-CSRFToken': csrf() }
+        }).then(() => window.location.reload());
+      });
+    }
+
+    if (retryEjectBtn) {
+      retryEjectBtn.addEventListener('click', () => {
+        retryEjectBtn.disabled = true;
+        retryEjectBtn.textContent = 'Retrying ...';
+        fetch(`/firmware/${jobId}/retry-eject/`, {
+          method: 'POST', headers: { 'X-CSRFToken': csrf() }
+        }).then(() => window.location.reload());
+      });
+    }
+
+    if (retryEjectPasswordForm) {
+      retryEjectPasswordForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pwInput = document.getElementById('sudoPasswordRetryInput');
+        const pwBtn = document.getElementById('retryEjectPwBtn');
+        pwBtn.disabled = true;
+        pwBtn.textContent = 'Retrying ...';
+        const body = new URLSearchParams();
+        body.set('sudo_password', pwInput.value);
+        fetch(`/firmware/${jobId}/retry-eject/`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString(),
+        }).then(() => window.location.reload());
+      });
+    }
+
+    if (isRunningInit) {
+      updatePipeline("{{ job.status }}");
+      if ("{{ job.status }}" === 'FLASHING') {
+        ledCard.style.display = '';
+      } else {
+        liveBanner.style.display = 'flex';
+        liveTitle.textContent = "{{ job.get_status_display }}";
+      }
+      poll();
+    } else {
+      updatePipeline("{{ job.status }}");
+      if ("{{ job.status }}" === 'FLASHING') ledCard.style.display = '';
+    }
+  })();
+</script>
+</body>
+</html>
