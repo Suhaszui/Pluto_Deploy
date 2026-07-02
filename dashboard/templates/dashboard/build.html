@@ -38,37 +38,25 @@
       display: flex; align-items: center; justify-content: space-between;
       position: sticky; top: 0; z-index: 100;
     }
-    .header-left { display: flex; align-items: center; gap: 16px; }
+    .header-left { display: flex; align-items: center; gap: 8px; }
     .logo-mark {
       width: 32px; height: 32px;
       background: linear-gradient(135deg, var(--accent), #0080FF);
       border-radius: 8px; display: flex; align-items: center; justify-content: center;
       font-weight: 700; font-size: 14px; color: #000;
-      box-shadow: 0 0 16px var(--accent-glow); flex-shrink: 0;
+      box-shadow: 0 0 16px var(--accent-glow); flex-shrink: 0; margin-right: 8px;
     }
-    .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+    .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; margin-right: 12px; }
     .brand span { color: var(--accent); }
 
-    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
-    .breadcrumb a { color: var(--text-secondary); text-decoration: none; transition: color .15s; }
-    .breadcrumb a:hover { color: var(--accent); }
-    .breadcrumb-sep { color: var(--text-muted); }
-    .breadcrumb-current { color: var(--text-primary); font-weight: 500; }
     .nav-row { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
     .nav-link {
-  font-size: 13px; font-weight: 500; color: var(--text-secondary); text-decoration: none;
-  padding: 7px 12px; border-radius: 7px; transition: all .15s;
-}
+      font-size: 13px; font-weight: 500; color: var(--text-secondary); text-decoration: none;
+      padding: 7px 12px; border-radius: 7px; transition: all .15s;
+    }
     .nav-link:hover { color: var(--text-primary); background: rgba(255,255,255,.04); }
     .nav-link.active { color: var(--accent); background: var(--accent-dim); }
 
-    .btn-flash-link {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px;
-  padding: 8px 14px; background: var(--green); color: #06150F; font-size: 12.5px; font-weight: 700;
-  border-radius: 8px; text-decoration: none; transition: transform .15s, box-shadow .15s;
-  box-shadow: 0 0 14px rgba(16,185,129,.3);
-}
-    .btn-flash-link:hover { transform: translateY(-1px); box-shadow: 0 0 22px rgba(16,185,129,.45); }
     .header-right { display: flex; align-items: center; gap: 16px; }
     .timestamp { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
     .status-badge {
@@ -136,12 +124,20 @@
     .btn-secondary.success { background: var(--green-dim); border-color: rgba(16,185,129,.3); color: var(--green); }
 
     /* ── Alert ── */
-    .alert { padding: 14px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 13px; display: flex; align-items: flex-start; gap: 10px; border: 1px solid transparent; }
-    .alert-icon { flex-shrink: 0; margin-top: 1px; }
+    .alert { padding: 14px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 13px; display: flex; align-items: center; gap: 10px; border: 1px solid transparent; flex-wrap: wrap; }
+    .alert-icon { flex-shrink: 0; }
     .alert.success { background: var(--green-dim); border-color: rgba(16,185,129,.25); color: var(--green); }
     .alert.failed  { background: var(--red-dim);   border-color: rgba(239,68,68,.25);  color: var(--red); }
     .alert.warn    { background: var(--amber-dim); border-color: rgba(245,158,11,.25); color: var(--amber); }
     .alert ul { margin: 4px 0 0 16px; padding: 0; }
+
+    .btn-flash-link {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 14px; background: var(--green); color: #06150F; font-size: 12.5px; font-weight: 700;
+      border-radius: 8px; text-decoration: none; transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 0 14px rgba(16,185,129,.3);
+    }
+    .btn-flash-link:hover { transform: translateY(-1px); box-shadow: 0 0 22px rgba(16,185,129,.45); }
 
     /* ── Right workspace ── */
     .workspace { display: flex; flex-direction: column; gap: 20px; }
@@ -206,7 +202,6 @@
     .artifact.bad  { background: rgba(239,68,68,.07);  border: 1px solid rgba(239,68,68,.2);  color: var(--red); }
     .artifact-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .artifact-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .artifact-size { color: var(--text-muted); font-size: 11px; flex-shrink: 0; }
     .artifact-icon { flex-shrink: 0; }
 
     /* Path table */
@@ -288,21 +283,26 @@
       </div>
       <input type="hidden" name="mode" id="modeInput" value="EXISTING"/>
 
-      <!-- CLONE mode fields: Step 1 — URL + destination -->
+      <!-- CLONE mode fields -->
       <div class="form-group hidden" id="gitUrlGroup">
         <label class="form-label">Git Repository URL</label>
-        <input type="text" name="git_url" id="gitUrlInput" placeholder="https://github.com/analogdevicesinc/plutosdr-fw.git"/>
+        <input type="text" name="git_url" id="gitUrlInput"
+               value="https://github.com/analogdevicesinc/plutosdr-fw"
+               placeholder="https://github.com/analogdevicesinc/plutosdr-fw.git"/>
         <div class="form-hint">The repository will be cloned fresh into the path below.</div>
       </div>
 
-      <!-- Repo path: label changes based on mode -->
+      <!-- Repo path -->
       <div class="form-group">
         <label class="form-label" id="repoPathLabel">Repository Path</label>
-        <input type="text" name="repo_path" id="repoPathInput" placeholder="/home/researcher/projects/plutosdr-fw" required/>
+        <input type="text" name="repo_path" id="repoPathInput"
+               value="/home/researcher/projects/plutosdr-fw"
+               placeholder="/home/researcher/projects/plutosdr-fw"
+               required/>
         <div class="form-hint" id="repoPathHint">Path to an existing local clone of the firmware repo.</div>
       </div>
 
-      <!-- CLONE mode only: gate button to fetch remote tags before revealing the rest -->
+      <!-- CLONE mode gate button -->
       <div class="form-group hidden" id="fetchVersionsGroup">
         <button type="button" class="btn-secondary" id="fetchVersionsBtn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
@@ -311,22 +311,26 @@
         <div class="form-hint" id="fetchVersionsHint">Enter the URL above, then click to look up available versions before continuing.</div>
       </div>
 
-      <!-- Version + Output Path: hidden in CLONE mode until versions are fetched -->
+      <!-- Version -->
       <div class="form-group" id="versionGroup">
         <label class="form-label">Target Toolchain Version</label>
         <select name="version" id="versionSelect">
           {% for version in versions %}
           <option value="{{ version }}">{{ version }}</option>
           {% empty %}
-          <option value="">Enter a valid repo path to load versions</option>
+          <option value="">Loading versions ...</option>
           {% endfor %}
         </select>
         <div class="form-hint" id="versionHint">Git tag to check out and build.</div>
       </div>
 
+      <!-- Output path -->
       <div class="form-group" id="outputPathGroup">
         <label class="form-label">Build Output Path</label>
-        <input type="text" name="output_path" id="outputPathInput" placeholder="/home/researcher/Desktop/PlutoBuilds" required/>
+        <input type="text" name="output_path" id="outputPathInput"
+               value="/home/researcher/Desktop/PlutoBuilds"
+               placeholder="/home/researcher/Desktop/PlutoBuilds"
+               required/>
         <div class="form-hint">Completed build artifacts will be copied here.</div>
       </div>
 
@@ -344,7 +348,7 @@
 
     {% if job %}
 
-    <!-- Live banner — shown while running, JS updates this -->
+    <!-- Live banner -->
     <div class="card live-banner" id="liveBanner" style="{% if not job.is_running %}display:none;{% endif %}">
       <div class="live-spinner"></div>
       <div class="live-banner-text">
@@ -358,17 +362,17 @@
       </div>
     </div>
 
-    <!-- Final result alert — JS swaps this in/out -->
+    <!-- Final result alert -->
     <div id="resultAlertWrap" style="{% if job.is_running %}display:none;{% endif %}">
       {% if job.status == "SUCCESS" %}
-  <div class="alert success">
-    <span class="alert-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
-    <div style="flex:1;"><strong>Build Successful</strong> — artifacts copied to output path.</div>
-    <a href="{% url 'firmware_page' %}?frm_path={{ job.output_path }}/build/pluto.frm" class="btn-flash-link">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      Update Firmware
-    </a>
-  </div>
+        <div class="alert success">
+          <span class="alert-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <div style="flex:1;"><strong>Build Successful</strong> — artifacts copied to output path.</div>
+          <a href="{% url 'firmware_page' %}?frm_path={{ job.output_path }}/build/pluto.frm" class="btn-flash-link">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Update Firmware
+          </a>
+        </div>
       {% elif job.status == "FAILED" %}
         <div class="alert failed">
           <span class="alert-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
@@ -412,7 +416,8 @@
     <div class="card log-panel">
       <div class="log-panel-header">
         <div class="card-title" style="margin-bottom:0;"><span class="card-title-dot"></span>Build Log</div>
-        <span class="status-badge {% if job.status == 'SUCCESS' %}online{% endif %}" id="logStatusBadge" style="{% if job.status != 'SUCCESS' %}background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text-muted);{% endif %}">
+        <span class="status-badge {% if job.status == 'SUCCESS' %}online{% endif %}" id="logStatusBadge"
+              style="{% if job.status != 'SUCCESS' %}background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text-muted);{% endif %}">
           {{ job.get_status_display }}
         </span>
       </div>
@@ -518,25 +523,25 @@
 
   // ── Mode toggle + staged clone flow ──
   (function(){
-    const existingBtn = document.getElementById('modeExistingBtn');
-    const cloneBtn = document.getElementById('modeCloneBtn');
-    const modeInput = document.getElementById('modeInput');
-    const gitUrlGroup = document.getElementById('gitUrlGroup');
-    const gitUrlInput = document.getElementById('gitUrlInput');
-    const repoPathLabel = document.getElementById('repoPathLabel');
-    const repoPathHint = document.getElementById('repoPathHint');
-    const repoPathInput = document.getElementById('repoPathInput');
+    const existingBtn      = document.getElementById('modeExistingBtn');
+    const cloneBtn         = document.getElementById('modeCloneBtn');
+    const modeInput        = document.getElementById('modeInput');
+    const gitUrlGroup      = document.getElementById('gitUrlGroup');
+    const gitUrlInput      = document.getElementById('gitUrlInput');
+    const repoPathLabel    = document.getElementById('repoPathLabel');
+    const repoPathHint     = document.getElementById('repoPathHint');
+    const repoPathInput    = document.getElementById('repoPathInput');
     const fetchVersionsGroup = document.getElementById('fetchVersionsGroup');
-    const fetchVersionsBtn = document.getElementById('fetchVersionsBtn');
-    const fetchVersionsHint = document.getElementById('fetchVersionsHint');
-    const versionGroup = document.getElementById('versionGroup');
-    const versionSelect = document.getElementById('versionSelect');
-    const versionHint = document.getElementById('versionHint');
-    const outputPathGroup = document.getElementById('outputPathGroup');
-    const outputPathInput = document.getElementById('outputPathInput');
-    const submitBtn = document.getElementById('submitBtn');
+    const fetchVersionsBtn   = document.getElementById('fetchVersionsBtn');
+    const fetchVersionsHint  = document.getElementById('fetchVersionsHint');
+    const versionGroup     = document.getElementById('versionGroup');
+    const versionSelect    = document.getElementById('versionSelect');
+    const versionHint      = document.getElementById('versionHint');
+    const outputPathGroup  = document.getElementById('outputPathGroup');
+    const outputPathInput  = document.getElementById('outputPathInput');
+    const submitBtn        = document.getElementById('submitBtn');
 
-    if (!existingBtn) return; // not on this page state
+    if (!existingBtn) return;
 
     function setMode(mode){
       modeInput.value = mode;
@@ -548,14 +553,11 @@
         gitUrlInput.required = true;
         repoPathLabel.textContent = 'Clone Destination Path';
         repoPathHint.textContent = 'The repo will be cloned into this (currently empty) directory.';
-
-        // Staged reveal: hide version/output/submit until versions are fetched
         fetchVersionsGroup.classList.remove('hidden');
         versionGroup.classList.add('hidden');
         outputPathGroup.classList.add('hidden');
         submitBtn.style.display = 'none';
         outputPathInput.required = false;
-
         resetFetchButton();
       } else {
         gitUrlGroup.classList.add('hidden');
@@ -563,8 +565,6 @@
         repoPathLabel.textContent = 'Repository Path';
         repoPathHint.textContent = 'Path to an existing local clone of the firmware repo.';
         versionHint.textContent = 'Git tag to check out and build.';
-
-        // Existing-repo mode: everything visible as before
         fetchVersionsGroup.classList.add('hidden');
         versionGroup.classList.remove('hidden');
         outputPathGroup.classList.remove('hidden');
@@ -585,9 +585,8 @@
 
     existingBtn.addEventListener('click', () => setMode('EXISTING'));
     cloneBtn.addEventListener('click', () => setMode('CLONE'));
-    setMode('EXISTING'); // ensure correct initial state on page load
+    setMode('EXISTING');
 
-    // If URL or destination changes after a successful fetch, re-lock the next steps
     [gitUrlInput, repoPathInput].forEach(el => {
       el.addEventListener('input', () => {
         if (modeInput.value === 'CLONE' && !versionGroup.classList.contains('hidden')) {
@@ -600,22 +599,20 @@
       });
     });
 
-    // ── Fetch remote tags (no clone yet) ──
+    // ── Fetch remote tags (CLONE mode) ──
     fetchVersionsBtn.addEventListener('click', () => {
-      const url = gitUrlInput.value.trim();
+      const url  = gitUrlInput.value.trim();
       const dest = repoPathInput.value.trim();
 
       if (!url) {
         fetchVersionsHint.textContent = 'Please enter a Git repository URL first.';
         fetchVersionsHint.classList.add('warn');
-        gitUrlInput.focus();
-        return;
+        gitUrlInput.focus(); return;
       }
       if (!dest) {
         fetchVersionsHint.textContent = 'Please enter a clone destination path first.';
         fetchVersionsHint.classList.add('warn');
-        repoPathInput.focus();
-        return;
+        repoPathInput.focus(); return;
       }
 
       fetchVersionsBtn.disabled = true;
@@ -632,15 +629,12 @@
         .then(data => {
           if (data.versions && data.versions.length) {
             versionSelect.innerHTML = data.versions.map(v => `<option value="${v}">${v}</option>`).join('');
-
             fetchVersionsBtn.classList.remove('checking');
             fetchVersionsBtn.classList.add('success');
             fetchVersionsBtn.innerHTML = `
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
               ${data.versions.length} version(s) found — edit URL to recheck`;
             fetchVersionsHint.textContent = 'Repository verified. Choose a version and output path below.';
-
-            // Reveal the rest of the form
             versionGroup.classList.remove('hidden');
             outputPathGroup.classList.remove('hidden');
             outputPathInput.required = true;
@@ -668,60 +662,65 @@
         Check Repository &amp; Load Versions`;
     }
 
-    // Auto-load versions when repo path changes (EXISTING mode only)
+    // ── Auto-load versions when repo path changes (EXISTING mode) ──
+    function loadVersionsForPath(path) {
+      if (!path) return;
+      fetch(`/build/versions/?repo_path=${encodeURIComponent(path)}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.versions && data.versions.length) {
+            versionSelect.innerHTML = data.versions.map(v => `<option value="${v}">${v}</option>`).join('');
+            versionHint.textContent = `${data.versions.length} version(s) found.`;
+            versionHint.classList.remove('warn');
+          } else {
+            versionSelect.innerHTML = `<option value="">${data.error || 'No tags found'}</option>`;
+            versionHint.textContent = data.error || 'No tags found at this path.';
+            versionHint.classList.add('warn');
+          }
+        })
+        .catch(() => {
+          versionHint.textContent = 'Could not reach server to load versions.';
+          versionHint.classList.add('warn');
+        });
+    }
+
     let debounceTimer;
     repoPathInput.addEventListener('input', () => {
       if (modeInput.value !== 'EXISTING') return;
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        const path = repoPathInput.value.trim();
-        if (!path) return;
-        fetch(`/build/versions/?repo_path=${encodeURIComponent(path)}`)
-          .then(r => r.json())
-          .then(data => {
-            if (data.versions && data.versions.length) {
-              versionSelect.innerHTML = data.versions.map(v => `<option value="${v}">${v}</option>`).join('');
-              versionHint.textContent = `${data.versions.length} version(s) found.`;
-              versionHint.classList.remove('warn');
-            } else {
-              versionSelect.innerHTML = `<option value="">${data.error || 'No tags found'}</option>`;
-              versionHint.textContent = data.error || 'No tags found at this path.';
-              versionHint.classList.add('warn');
-            }
-          })
-          .catch(() => {
-            versionHint.textContent = 'Could not reach server to load versions.';
-            versionHint.classList.add('warn');
-          });
-      }, 500);
+      debounceTimer = setTimeout(() => loadVersionsForPath(repoPathInput.value.trim()), 500);
     });
+
+    // Auto-load on page open using the pre-filled default path
+    if (modeInput.value === 'EXISTING' && repoPathInput.value.trim()) {
+      setTimeout(() => loadVersionsForPath(repoPathInput.value.trim()), 300);
+    }
+
   })();
 
   // ── Live build polling ──
   (function(){
-    const jobId = "{{ job.id|default:'' }}";
+    const jobId     = "{{ job.id|default:'' }}";
     const isRunning = {{ job.is_running|yesno:"true,false" }};
     if (!jobId || !isRunning) return;
 
-    const logOutput = document.getElementById('logOutput');
-    const logCursor = document.getElementById('logCursor');
-    const liveBanner = document.getElementById('liveBanner');
-    const liveTitle = document.getElementById('liveTitle');
-    const liveSub = document.getElementById('liveSub');
-    const resultAlertWrap = document.getElementById('resultAlertWrap');
-    const summaryCard = document.getElementById('summaryCard');
-    const generatedCard = document.getElementById('generatedCard');
-    const pathsCard = document.getElementById('pathsCard');
+    const logOutput      = document.getElementById('logOutput');
+    const logCursor      = document.getElementById('logCursor');
+    const liveBanner     = document.getElementById('liveBanner');
+    const liveTitle      = document.getElementById('liveTitle');
+    const liveSub        = document.getElementById('liveSub');
+    const resultAlertWrap= document.getElementById('resultAlertWrap');
+    const summaryCard    = document.getElementById('summaryCard');
+    const generatedCard  = document.getElementById('generatedCard');
+    const pathsCard      = document.getElementById('pathsCard');
     const logStatusBadge = document.getElementById('logStatusBadge');
-    const stagePills = document.querySelectorAll('.stage-pill');
-
-    const stageOrder = ['CLONING', 'UPDATING', 'BUILDING'];
+    const stagePills     = document.querySelectorAll('.stage-pill');
+    const stageOrder     = ['CLONING', 'UPDATING', 'BUILDING'];
 
     function updateStages(status){
       const idx = stageOrder.indexOf(status);
       stagePills.forEach(pill => {
-        const stage = pill.dataset.stage;
-        const stageIdx = stageOrder.indexOf(stage);
+        const stageIdx = stageOrder.indexOf(pill.dataset.stage);
         pill.classList.remove('done', 'current');
         if (stageIdx < idx) pill.classList.add('done');
         else if (stageIdx === idx) pill.classList.add('current');
@@ -732,10 +731,9 @@
       fetch(`/build/${jobId}/status/`)
         .then(r => r.json())
         .then(data => {
-          // Update log (preserve scroll-to-bottom behavior)
-          const wasScrolledToBottom = logOutput.scrollHeight - logOutput.scrollTop <= logOutput.clientHeight + 30;
+          const atBottom = logOutput.scrollHeight - logOutput.scrollTop <= logOutput.clientHeight + 30;
           logOutput.childNodes[0].textContent = data.log || '';
-          if (wasScrolledToBottom) logOutput.scrollTop = logOutput.scrollHeight;
+          if (atBottom) logOutput.scrollTop = logOutput.scrollHeight;
 
           liveTitle.textContent = data.status_display;
           liveSub.textContent = `Elapsed status: ${data.status_display} — updating live ...`;
@@ -743,23 +741,16 @@
           updateStages(data.status);
 
           if (!data.is_running) {
-            // Build finished — reveal final UI, stop polling
             logCursor.style.display = 'none';
             liveBanner.style.display = 'none';
             resultAlertWrap.style.display = '';
             summaryCard.style.display = '';
             generatedCard.style.display = '';
             if (pathsCard) pathsCard.style.display = '';
-
-            if (data.status === 'SUCCESS') {
-              logStatusBadge.className = 'status-badge online';
-            }
-
-            // Reload once to render generated/missing artifact lists server-side
+            if (data.status === 'SUCCESS') logStatusBadge.className = 'status-badge online';
             setTimeout(() => window.location.reload(), 600);
             return;
           }
-
           setTimeout(poll, 1500);
         })
         .catch(() => setTimeout(poll, 3000));
